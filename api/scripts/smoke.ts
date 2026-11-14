@@ -89,9 +89,12 @@ check("my orders", mine.status === 200 && mine.json.length === 1, mine.json);
 const after = await call("GET", "/products/samsung-43-cu7100-4k-tv");
 check("stock decremented", after.json.stock === one.json.stock - 1, [one.json.stock, after.json.stock]);
 
-check("admin route rejects customer", (await call("GET", "/admin/orders", { headers: custAuth })).status === 401);
-const alogin = await call("POST", "/admin/login", { body: { email: env.ADMIN_EMAIL, password: env.ADMIN_PASSWORD } });
-check("admin login", alogin.status === 200, alogin.json);
+check("admin route: anonymous is 401", (await call("GET", "/admin/orders")).status === 401);
+check("admin route: non-admin customer is 403", (await call("GET", "/admin/orders", { headers: custAuth })).status === 403);
+check("customer is not admin", reg.json.user.isAdmin === false, reg.json.user);
+// The admin is a normal account with is_admin on (created by db:seed from ADMIN_EMAIL/ADMIN_PASSWORD).
+const alogin = await call("POST", "/auth/login", { body: { email: env.ADMIN_EMAIL, password: env.ADMIN_PASSWORD } });
+check("admin signs in through /auth/login and isAdmin is set", alogin.status === 200 && alogin.json.user?.isAdmin === true, alogin.json);
 const adminAuth =
   store.json.authMode === "basic"
     ? { Authorization: `Basic ${btoa(`${env.ADMIN_EMAIL}:${env.ADMIN_PASSWORD}`)}` }
@@ -102,6 +105,14 @@ const paid = await call("PATCH", `/admin/orders/${order.json.id}`, { headers: ad
 check("admin set order paid", paid.status === 200 && paid.json.status === "paid", paid.json);
 const custs = await call("GET", "/admin/customers", { headers: adminAuth });
 check("admin customers", custs.status === 200 && custs.json.length >= 1, custs.json);
+const promote = await call("PATCH", `/admin/customers/${reg.json.user.id}`, { headers: adminAuth, body: { isAdmin: true } });
+check("admin grants admin to a customer", promote.status === 200 && promote.json.isAdmin === true, promote.json);
+check("promoted customer can now use admin routes", (await call("GET", "/admin/orders", { headers: custAuth })).status === 200);
+const demote = await call("PATCH", `/admin/customers/${reg.json.user.id}`, { headers: adminAuth, body: { isAdmin: false } });
+check("admin revokes it", demote.status === 200 && demote.json.isAdmin === false, demote.json);
+check("revocation applies to a live token at once", (await call("GET", "/admin/orders", { headers: custAuth })).status === 403);
+const self = await call("PATCH", `/admin/customers/${alogin.json.user.id}`, { headers: adminAuth, body: { isAdmin: false } });
+check("admin cannot remove their own access", self.status === 400, self.json);
 const toggle = await call("PATCH", "/admin/products/prd-jbl-tune-520bt", { headers: adminAuth, body: { isPromo: true, promoPrice: 5999 } });
 check("admin put product on promo", toggle.status === 200 && toggle.json.isPromo === true && toggle.json.basePrice === 5999, toggle.json);
 const untoggle = await call("PATCH", "/admin/products/prd-jbl-tune-520bt", { headers: adminAuth, body: { isPromo: false, promoPrice: null } });
