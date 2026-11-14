@@ -118,6 +118,17 @@
 				</DropdownMenu.Root>
 				<Button variant="ghost" size="sm" href="/"><Store class="size-4" /> <span class="hidden sm:inline">View store</span></Button>
 			{:else}
+				<Button href="/cart" variant="ghost" size="icon" class="relative rounded-full" aria-label={`Cart, ${cart.count} items`}>
+					<ShoppingCart class="size-5" />
+					{#if cart.count > 0}
+						<Badge
+							class="absolute -right-0.5 -top-0.5 h-4.5 min-w-4.5 rounded-full bg-brand-accent px-1 text-[10px] leading-none text-brand-accent-foreground tabular-nums"
+						>
+							{cart.count > 99 ? '99+' : cart.count}
+						</Badge>
+					{/if}
+				</Button>
+
 				<DropdownMenu.Root>
 					<DropdownMenu.Trigger>
 						{#snippet child({ props })}
@@ -158,13 +169,6 @@
 					</DropdownMenu.Content>
 				</DropdownMenu.Root>
 
-				<Button href="/cart" size="sm" class="relative gap-2" aria-label={`Cart, ${cart.count} items`}>
-					<ShoppingCart class="size-4" />
-					<span class="hidden sm:inline">Cart</span>
-					{#if cart.count > 0}
-						<Badge variant="secondary" class="h-5 min-w-5 rounded-full px-1.5 tabular-nums">{cart.count}</Badge>
-					{/if}
-				</Button>
 			{/if}
 		</nav>
 	</div>
