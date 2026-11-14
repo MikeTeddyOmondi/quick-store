@@ -1,0 +1,34 @@
+# TODOs
+
+## Verified locally
+
+- [x] API compiles to a WASM component and passes `api/scripts/smoke.ts` against `locci-functions dev`
+  (JWT via `hono/jwt`, server-side pricing, idempotent orders, admin guard, webhook auth by HMAC,
+  Basic, header and `?secret=`, challenge echo).
+- [x] `ujumbe-sms-client` runs inside WASM and reaches Ujumbe (a fake key got Ujumbe's
+  `1004 Authentication error`; API errors arrive as HTTP 200 and are recorded as `failed`).
+- [x] Storefront and admin flows in the browser, desktop and phone widths.
+- [x] Catalogue of 36 real products with official manufacturer images (Open Icecat), local RustFS bucket.
+
+## Still to prove end to end
+
+- [ ] Real promo SMS to a real phone: register with your own number, set `SMS_ONLY_TO`, Send now.
+  Confirm what a successful Ujumbe response looks like and that the run is recorded as `sent`.
+- [ ] `@locci/storage` inside WASM: set `LOCCI_STORAGE_TOKEN` (local storage API on :4200 or cloud),
+  add the storage host to `[network] allowed_hosts`, upload an image from the admin product modal.
+- [ ] Locci Scheduler: `bun run promo:schedule`, then `--trigger` and `--history` with a real `LOCCI_TOKEN`.
+
+## Deploy
+
+- [ ] Provision Postgres (Ingress), run `db:migrate` and `db:seed` against it.
+- [ ] Create the public `quick-store-products` bucket and upload `assets/products/*` (`images:upload --write-db`).
+- [ ] `locci-functions env set ...` and `locci-functions deploy`.
+- [ ] Deploy `web/` from Locci Deployments with `PUBLIC_API_BASE_URL` at build time.
+- [ ] Create the Monday 09:00 Africa/Nairobi promo task (console or script).
+
+## Before going public
+
+- [ ] Product images are the manufacturers' property: confirm reseller or press terms with each brand
+  or source images from your suppliers.
+- [ ] Replace demo admin credentials and `JWT_SECRET`; restrict `ALLOWED_ORIGINS` to the web host.
+- [ ] Password hashing is demo-grade (salted SHA-256); move to a proper KDF before real customers.
