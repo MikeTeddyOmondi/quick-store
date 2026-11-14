@@ -8,6 +8,8 @@
 - [x] `ujumbe-sms-client` runs inside WASM and reaches Ujumbe (a fake key got Ujumbe's
   `1004 Authentication error`; API errors arrive as HTTP 200 and are recorded as `failed`).
 - [x] Storefront and admin flows in the browser, desktop and phone widths.
+- [x] Admin access by account flag: hidden for non-admins, 401/403 from the API, grant and revoke in the
+  Customers tab (revocation applies to a live session), self-demotion blocked.
 - [x] Catalogue of 36 real products with official manufacturer images (Open Icecat), local RustFS bucket.
 
 ## Still to prove end to end
@@ -30,5 +32,6 @@
 
 - [ ] Product images are the manufacturers' property: confirm reseller or press terms with each brand
   or source images from your suppliers.
-- [ ] Replace demo admin credentials and `JWT_SECRET`; restrict `ALLOWED_ORIGINS` to the web host.
+- [ ] Use a real `ADMIN_EMAIL` / `ADMIN_PASSWORD` when seeding production, set a long `JWT_SECRET`,
+  and restrict `ALLOWED_ORIGINS` to the web host.
 - [ ] Password hashing is demo-grade (salted SHA-256); move to a proper KDF before real customers.

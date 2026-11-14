@@ -1,6 +1,6 @@
 # Deployed config. Secrets are NOT kept here: set them once with
 #   locci-functions env set KEY=value
-# (JWT_SECRET, ADMIN_EMAIL, ADMIN_PASSWORD, WEBHOOK_SECRET, WEBHOOK_BASIC_USER,
+# (JWT_SECRET, WEBHOOK_SECRET, WEBHOOK_BASIC_USER,
 #  WEBHOOK_BASIC_PASS, UJUMBE_API_KEY, UJUMBE_EMAIL, UJUMBE_SENDER,
 #  LOCCI_STORAGE_TOKEN, IMAGE_BASE_URL, SHOP_URL, ALLOWED_ORIGINS)
 # ${VAR} values are read from .locci-functions.env beside this file.

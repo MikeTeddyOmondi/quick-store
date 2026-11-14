@@ -25,7 +25,7 @@ Locci Scheduler ── POST /webhooks/promo-sms (HMAC / Basic / secret) ──�
 - `api`: WASM component builds (`bun run build`), and all 40+ checks in `api/scripts/smoke.ts` pass against `locci-functions dev` with Postgres from `compose.yaml`. That covers HS256 JWT via `hono/jwt` inside WASM, server-side pricing, idempotent orders, stock decrement, admin guard, and webhook auth by HMAC, Basic, header and `?secret=`, plus the challenge echo.
 - `ujumbe-sms-client` (axios) works inside WASM: it reached Ujumbe and got its JSON reply. Ujumbe answers HTTP 200 even on errors (`status.type: "error"`), and the API records those as `failed`.
 - `web`: `svelte-check` is clean, `bun run build` works, and the browser flow passed on desktop and a 390px phone viewport (home, promos strip, add to cart, register, checkout, order page, admin products, promo toggle, Promo SMS tab).
-- UI is built from shadcn-svelte (vega style) with lucide icons. Every form is a modal: sign in / create account (one tabbed dialog), admin sign-in, delivery address (county picker), edit profile, and product create/edit. Confirmations use AlertDialog; selects, tabs, tables, switches, dropdown menus and progress bars are shadcn components. `src/routes/layout.css` maps the vega `data-open:` / `data-active:` / `data-horizontal:` variants onto bits-ui's `data-state` and `data-orientation` attributes.
+- UI is built from shadcn-svelte (vega style) with lucide icons. Every form is a modal: sign in / create account (one tabbed dialog), delivery address (county picker), edit profile, and product create/edit. Confirmations use AlertDialog; selects, tabs, tables, switches, dropdown menus and progress bars are shadcn components. `src/routes/layout.css` maps the vega `data-open:` / `data-active:` / `data-horizontal:` variants onto bits-ui's `data-state` and `data-orientation` attributes.
 - Admin image upload reaches the WASM proxy and passes admin auth. It needs `LOCCI_STORAGE_TOKEN` (a Locci Storage project token) to finish the presign.
 
 ## Catalogue
@@ -43,6 +43,23 @@ the catalogue manufacturers publish official product data to for retailers, and 
 
 Listings that only carry a brand logo are rejected. The images belong to the manufacturers, so confirm
 your reseller or press terms before a public launch. Prices are indicative KES retail.
+
+## Store admins
+
+There is one kind of account. A store admin is a customer account whose `is_admin` flag is on.
+
+- Admins sign in through the normal sign-in modal. "Store admin" appears in the account menu only for
+  them, and `/admin` shows non-admins an "Admins only" page.
+- The API (`requireAdmin` in `api/src/auth.ts`) re-reads the flag from Postgres on every admin request,
+  so switching someone off takes effect at once, even mid-session. Anonymous callers get 401, signed-in
+  non-admins 403.
+- The first admin comes from `bun run db:seed`: if `ADMIN_EMAIL` and `ADMIN_PASSWORD` are set, it
+  creates that account with the flag on, or switches the flag on for an existing account with that
+  email (its password is left alone). Optional `ADMIN_NAME`, `ADMIN_PHONE`.
+- After that, admins grant or revoke access for anyone in the dashboard's Customers tab. Nobody can
+  remove their own access, so the store always keeps at least one admin.
+
+`ADMIN_EMAIL` / `ADMIN_PASSWORD` are only read by the seed script, not by the deployed function.
 
 ## Look and feel
 
@@ -90,7 +107,7 @@ cd api && bun run db:migrate && bun run db:seed
 ### 3. Function (API)
 ```sh
 cd api
-locci-functions env set JWT_SECRET=<long random> ADMIN_EMAIL=... ADMIN_PASSWORD=...
+locci-functions env set JWT_SECRET=<long random>
 locci-functions env set WEBHOOK_SECRET=... WEBHOOK_BASIC_USER=... WEBHOOK_BASIC_PASS=...
 locci-functions env set UJUMBE_API_KEY=... UJUMBE_EMAIL=... UJUMBE_SENDER=UjumbeSMS
 locci-functions env set LOCCI_STORAGE_TOKEN=... IMAGE_BASE_URL=... SHOP_URL=https://<web host>
