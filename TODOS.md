@@ -10,12 +10,14 @@
 - [x] Storefront and admin flows in the browser, desktop and phone widths.
 - [x] Admin access by account flag: hidden for non-admins, 401/403 from the API, grant and revoke in the
   Customers tab (revocation applies to a live session), self-demotion blocked.
+- [x] Real promo SMS from the deployed function to a real phone (`SMS_ONLY_TO`): Ujumbe answered
+  `1008 success, Your messages have been queued`, 4 credits for a 489-character message, run recorded as
+  `sent`. Ujumbe authenticates on the API key plus the exact account email.
+- [x] API deployed to Locci Functions with the managed Postgres (migrated and seeded over the Ingress host).
 - [x] Catalogue of 36 real products with official manufacturer images (Open Icecat), local RustFS bucket.
 
 ## Still to prove end to end
 
-- [ ] Real promo SMS to a real phone: register with your own number, set `SMS_ONLY_TO`, Send now.
-  Confirm what a successful Ujumbe response looks like and that the run is recorded as `sent`.
 - [ ] `@locci/storage` inside WASM: set `LOCCI_STORAGE_TOKEN` (local storage API on :4200 or cloud),
   add the storage host to `[network] allowed_hosts`, upload an image from the admin product modal.
 - [ ] Locci Scheduler: `bun run promo:schedule`, then `--trigger` and `--history` with a real `LOCCI_TOKEN`.
