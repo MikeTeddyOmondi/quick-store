@@ -70,6 +70,9 @@ export const customers = pgTable("customers", {
   phone: text("phone").notNull(),
   passwordHash: text("password_hash").notNull(),
   smsOptIn: flag("sms_opt_in").notNull().default(sql`1`),
+  // Grants the store admin dashboard. Toggled by other admins; the first admin
+  // is created by scripts/seed.ts from ADMIN_EMAIL / ADMIN_PASSWORD.
+  isAdmin: flag("is_admin").notNull().default(sql`0`),
   createdAt: ts("created_at"),
 });
 
