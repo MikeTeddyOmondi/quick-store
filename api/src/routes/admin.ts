@@ -1,6 +1,6 @@
 import { Hono } from "hono";
 import { asc, desc, eq } from "drizzle-orm";
-import { adminPrincipal, type AppEnv, checkAdminCredentials, issueToken, requireAdmin } from "../auth";
+import { type AppEnv, requireAdmin } from "../auth";
 import { db } from "../drizzle";
 import { customerDto, orderDto, productDto } from "../mappers";
 import { listPromoRuns, buildPromo, runPromo } from "../promo";
@@ -8,17 +8,8 @@ import { customers, orderItems, orders, products } from "../schema";
 
 export const adminRoutes = new Hono<AppEnv>();
 
-adminRoutes.post("/admin/login", async (c) => {
-  const b = await c.req.json<{ email?: string; password?: string }>().catch(() => ({}) as Record<string, never>);
-  if (!checkAdminCredentials(b.email ?? "", b.password ?? "")) return c.json({ error: "wrong admin credentials" }, 401);
-  const p = adminPrincipal();
-  return c.json({ token: await issueToken(p), user: { id: p.id, email: p.email, fullName: p.name } });
-});
-
-adminRoutes.use("/admin/*", async (c, next) => {
-  if (c.req.path === "/admin/login") return next();
-  return requireAdmin(c, next);
-});
+// Every /admin route needs a signed-in account with the admin flag on.
+adminRoutes.use("/admin/*", requireAdmin);
 
 adminRoutes.get("/admin/me", (c) => c.json(c.get("user")));
 
@@ -151,6 +142,18 @@ adminRoutes.patch("/admin/orders/:id", async (c) => {
 adminRoutes.get("/admin/customers", async (c) => {
   const rows = await db.select().from(customers).orderBy(desc(customers.createdAt));
   return c.json(rows.map(customerDto));
+});
+
+// Turn store admin access on or off for an account. Admins cannot remove their
+// own access, so the store always keeps at least one admin.
+adminRoutes.patch("/admin/customers/:id", async (c) => {
+  const id = c.req.param("id");
+  const b = await c.req.json<{ isAdmin?: boolean }>().catch(() => ({}) as Record<string, never>);
+  if (typeof b.isAdmin !== "boolean") return c.json({ error: "isAdmin (boolean) is required" }, 400);
+  if (id === c.get("user").id && !b.isAdmin) return c.json({ error: "you cannot remove your own admin access" }, 400);
+  const [row] = await db.update(customers).set({ isAdmin: b.isAdmin }).where(eq(customers.id, id)).returning();
+  if (!row) return c.json({ error: "customer not found" }, 404);
+  return c.json(customerDto(row));
 });
 
 // ── Promo SMS ───────────────────────────────────────────────────────────────

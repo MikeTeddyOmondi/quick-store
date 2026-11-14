@@ -37,7 +37,15 @@ export function productDto(p: ProductRow) {
 }
 
 export function customerDto(c: CustomerRow) {
-  return { id: c.id, fullName: c.name, email: c.email, phone: c.phone, smsOptIn: c.smsOptIn, createdAt: c.createdAt };
+  return {
+    id: c.id,
+    fullName: c.name,
+    email: c.email,
+    phone: c.phone,
+    smsOptIn: c.smsOptIn,
+    isAdmin: c.isAdmin,
+    createdAt: c.createdAt,
+  };
 }
 
 export function orderDto(o: OrderRow, items: OrderItemRow[], customer: CustomerRow | null) {
