@@ -1,0 +1,38 @@
+# Deployed config. Secrets are NOT kept here: set them once with
+#   locci-functions env set KEY=value
+# (JWT_SECRET, ADMIN_EMAIL, ADMIN_PASSWORD, WEBHOOK_SECRET, WEBHOOK_BASIC_USER,
+#  WEBHOOK_BASIC_PASS, UJUMBE_API_KEY, UJUMBE_EMAIL, UJUMBE_SENDER,
+#  LOCCI_STORAGE_TOKEN, IMAGE_BASE_URL, SHOP_URL, ALLOWED_ORIGINS)
+# ${VAR} values are read from .locci-functions.env beside this file.
+
+[project]
+name = "quick-store"
+# Set after `locci-functions login` / project creation, e.g. proj_xxx
+id = "${LOCCI_FUNCTIONS_PROJECT_ID}"
+token = "${LOCCI_FUNCTIONS_PROJECT_TOKEN}"
+api_url = "https://functions.locci.cloud"
+
+[[functions]]
+name = "quick-store-api"
+wasm = "dist/component.wasm"
+route = "/..."
+world = "wasi:http/proxy@0.2.6"
+build = "bun run build"
+src = ["src"]
+
+[kv]
+backend = "locci-kv"
+
+[env]
+ENVIRONMENT = "production"
+APP_NAME = "quick-store-api"
+AUTH_MODE = "jwt"
+LOCCI_STORAGE_BUCKET = "quick-store-products"
+
+[[databases]]
+name = "primary"
+url = "${LOCCI_FUNCTIONS_DB_PRIMARY_URL}"
+statement_cache = false
+
+[network]
+allowed_hosts = ["storage.locci.cloud", "ujumbesms.co.ke"]

@@ -1,0 +1,5 @@
+node_modules/
+node-compile-cache/
+dist/
+**/*.env
+.locci-functions.env

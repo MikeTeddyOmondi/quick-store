@@ -1,0 +1,49 @@
+# Local dev: `bun run dev` (locci-functions dev -c locci-functions.dev.toml)
+# Postgres and Redis come from ../compose.yaml. Every ${VAR} is read from
+# .locci-functions.env (copy .locci-functions.env.example).
+
+[project]
+name = "quick-store"
+id = "proj_local"
+token = "local"
+api_url = "https://functions.locci.cloud"
+
+[[functions]]
+name = "quick-store-api"
+wasm = "dist/component.wasm"
+route = "/..."
+world = "wasi:http/proxy@0.2.6"
+build = "bun run build"
+src = ["src"]
+
+[kv]
+url = "redis://localhost:6380"
+backend = "redis"
+
+[env]
+ENVIRONMENT = "development"
+APP_NAME = "quick-store-api"
+AUTH_MODE = "${AUTH_MODE}"
+JWT_SECRET = "${JWT_SECRET}"
+ADMIN_EMAIL = "${ADMIN_EMAIL}"
+ADMIN_PASSWORD = "${ADMIN_PASSWORD}"
+WEBHOOK_SECRET = "${WEBHOOK_SECRET}"
+WEBHOOK_BASIC_USER = "${WEBHOOK_BASIC_USER}"
+WEBHOOK_BASIC_PASS = "${WEBHOOK_BASIC_PASS}"
+UJUMBE_API_KEY = "${UJUMBE_API_KEY}"
+UJUMBE_EMAIL = "${UJUMBE_EMAIL}"
+UJUMBE_SENDER = "${UJUMBE_SENDER}"
+LOCCI_STORAGE_TOKEN = "${LOCCI_STORAGE_TOKEN}"
+LOCCI_STORAGE_BUCKET = "quick-store-products"
+IMAGE_BASE_URL = "${IMAGE_BASE_URL}"
+SHOP_URL = "${SHOP_URL}"
+SMS_ONLY_TO = "${SMS_ONLY_TO}"
+ALLOWED_ORIGINS = "*"
+
+[[databases]]
+name = "primary"
+url = "${LOCCI_FUNCTIONS_DB_PRIMARY_URL}"
+statement_cache = false
+
+[network]
+allowed_hosts = ["storage.locci.cloud", "ujumbesms.co.ke"]
