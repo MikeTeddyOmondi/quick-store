@@ -27,7 +27,7 @@ backend = "locci-kv"
 ENVIRONMENT = "production"
 APP_NAME = "quick-store-api"
 AUTH_MODE = "jwt"
-LOCCI_STORAGE_BUCKET = "quick-store-products"
+LOCCI_STORAGE_BUCKET = "quick-store"
 
 [[databases]]
 name = "primary"
