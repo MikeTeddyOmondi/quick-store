@@ -38,3 +38,8 @@ Thumbs.db
 
 # Local AI tooling rules (context-mode plugin), machine specific
 CLAUDE.md
+
+# Product photos belong to their manufacturers: fetched with
+# `bun scripts/fetch-images.ts` (api/), never committed. CREDITS.md stays.
+assets/products/*
+!assets/products/CREDITS.md

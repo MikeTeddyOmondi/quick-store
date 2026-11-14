@@ -41,8 +41,12 @@ the catalogue manufacturers publish official product data to for retailers, and 
 - the manufacturer's specification summary to `api/scripts/catalog.icecat.json`, which `db:seed` uses as
   the product description.
 
-Listings that only carry a brand logo are rejected. The images belong to the manufacturers, so confirm
-your reseller or press terms before a public launch. Prices are indicative KES retail.
+Listings that only carry a brand logo are rejected. Prices are indicative KES retail.
+
+The photos belong to the manufacturers, so they are **not committed**: `assets/products/*.jpg` is
+git-ignored (only `CREDITS.md` is tracked). After cloning, run `bun scripts/fetch-images.ts` in `api/` to
+download them. Before a public launch, register your own Open Icecat account and accept its terms, or
+source images from your distributors under a reseller agreement.
 
 ## Store admins
 
@@ -81,7 +85,8 @@ API=http://localhost:8788 bun scripts/smoke.ts
 cd ../web && bun install && bun run dev    # :5173, PUBLIC_API_BASE_URL in web/.env
 ```
 
-Images locally: `bun scripts/rustfs-upload.ts` puts `assets/products/*` into a public `quick-store-products` bucket on the local RustFS (`RUSTFS_*` in the env file). Then set `IMAGE_BASE_URL=http://127.0.0.1:9000/quick-store-products`.
+Images locally: `bun scripts/fetch-images.ts` downloads them, then `bun scripts/rustfs-upload.ts` puts `assets/products/*` into a public `quick-store-products` bucket on the local RustFS (`RUSTFS_*` in the env file). Then set `IMAGE_BASE_URL=http://127.0.0.1:9000/quick-store-products`.
+Re-run with `--prune` to delete anything in the bucket the catalogue no longer references (images of retired products).
 
 Schema changes: edit `api/src/schema.ts`, run `bun run db:generate` (writes SQL to `api/migrations/`), then `bun run db:migrate`.
 
@@ -100,7 +105,7 @@ cd api && bun run db:migrate && bun run db:seed
 
 ### 2. Storage (public bucket + images)
 1. Create a **public** bucket named `quick-store-products` (the console or `locci-storage buckets create`).
-2. Upload `assets/products/*.jpg` (36 files, about 3.6 MB, sources in `assets/products/CREDITS.md`). Either:
+2. Run `bun scripts/fetch-images.ts` (in `api/`) to download the photos, then upload `assets/products/*.jpg` (36 files, about 3.6 MB, sources in `assets/products/CREDITS.md`). Either:
    - `LOCCI_STORAGE_TOKEN=<project token> bun run images:upload --write-db`, which uses the SDK (presign, PUT, complete) and writes each URL into `products.image_url`; or
    - upload with the console or CLI, then set `IMAGE_BASE_URL` to the bucket's public URL prefix. Each product's file name is its `image_key`, e.g. `jbl-flip-6.jpg`.
 
