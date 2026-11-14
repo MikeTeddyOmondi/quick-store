@@ -11,10 +11,13 @@
 		LogOut,
 		UserPlus,
 		LayoutDashboard,
-		ChevronDown,
 		Tag,
-		Store
+		Store,
+		Sun,
+		Moon,
+		Monitor
 	} from '@lucide/svelte';
+	import { mode, setMode, userPrefersMode } from 'mode-watcher';
 	import type { Category, StoreInfo } from '$lib/types';
 	import { Button } from '$lib/components/ui/button';
 	import { Badge } from '$lib/components/ui/badge';
@@ -103,19 +106,27 @@
 
 		<nav class="flex items-center gap-1.5">
 			{#if isAdmin}
+				<DropdownMenu.Root>
+					<DropdownMenu.Trigger>
+						{#snippet child({ props })}
+							<Button {...props} variant="ghost" size="icon" class="rounded-full" aria-label="Theme">
+								{#if mode.current === 'dark'}<Moon class="size-4" />{:else}<Sun class="size-4" />{/if}
+							</Button>
+						{/snippet}
+					</DropdownMenu.Trigger>
+					<DropdownMenu.Content align="end" class="w-44 outline-none">{@render themeItems()}</DropdownMenu.Content>
+				</DropdownMenu.Root>
 				<Button variant="ghost" size="sm" href="/"><Store class="size-4" /> <span class="hidden sm:inline">View store</span></Button>
 			{:else}
 				<DropdownMenu.Root>
 					<DropdownMenu.Trigger>
 						{#snippet child({ props })}
-							<Button {...props} variant="ghost" size="sm" class="gap-2 px-1.5 sm:px-2.5" aria-label="Account menu">
-								<Avatar.Root class="size-7">
+							<Button {...props} variant="ghost" size="icon" class="rounded-full" aria-label="Account and theme menu">
+								<Avatar.Root class="size-8">
 									<Avatar.Fallback class="bg-brand/10 text-xs font-semibold text-brand">
 										{#if auth.customer}{initials(auth.customer.name)}{:else}<User class="size-4" />{/if}
 									</Avatar.Fallback>
 								</Avatar.Root>
-								<span class="hidden max-w-28 truncate md:inline">{auth.customer?.name ?? 'Account'}</span>
-								<ChevronDown class="hidden size-3.5 text-muted-foreground md:block" />
 							</Button>
 						{/snippet}
 					</DropdownMenu.Trigger>
@@ -141,6 +152,8 @@
 							<DropdownMenu.Item onSelect={() => ui.openAuth('register')}><UserPlus class="size-4" /> Create account</DropdownMenu.Item>
 						{/if}
 						<DropdownMenu.Separator />
+						{@render themeItems()}
+						<DropdownMenu.Separator />
 						<DropdownMenu.Item onSelect={() => goto('/admin')}><LayoutDashboard class="size-4" /> Store admin</DropdownMenu.Item>
 					</DropdownMenu.Content>
 				</DropdownMenu.Root>
@@ -156,3 +169,15 @@
 		</nav>
 	</div>
 </header>
+
+{#snippet themeItems()}
+	<DropdownMenu.Label class="text-xs font-medium text-muted-foreground">Theme</DropdownMenu.Label>
+	<DropdownMenu.RadioGroup
+		value={userPrefersMode.current}
+		onValueChange={(v) => setMode(v as 'light' | 'dark' | 'system')}
+	>
+		<DropdownMenu.RadioItem value="light"><Sun class="size-4" /> Light</DropdownMenu.RadioItem>
+		<DropdownMenu.RadioItem value="dark"><Moon class="size-4" /> Dark</DropdownMenu.RadioItem>
+		<DropdownMenu.RadioItem value="system"><Monitor class="size-4" /> System</DropdownMenu.RadioItem>
+	</DropdownMenu.RadioGroup>
+{/snippet}

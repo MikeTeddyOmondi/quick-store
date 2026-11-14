@@ -10,6 +10,14 @@ export const STORE_THEME: StoreTheme = {
 	radius: 'soft'
 };
 
+// Dark variant: ivory and champagne on warm near-black.
+export const STORE_THEME_DARK: StoreTheme = {
+	...STORE_THEME,
+	primary: '#f3ede4',
+	accent: '#c9a66b',
+	surface: '#141110'
+};
+
 // Fallback until GET /store answers (also used if the API is unreachable).
 export const STORE_DEFAULTS: StoreInfo = {
 	name: 'Quick Store',

@@ -7,16 +7,19 @@
 	import SiteHeader from '$lib/components/site-header.svelte';
 	import AuthDialog from '$lib/components/auth-dialog.svelte';
 	import { themeFontHref, themeTokens } from '$lib/theme';
-	import { STORE_THEME } from '$lib/store';
+	import { STORE_THEME, STORE_THEME_DARK } from '$lib/store';
+	import { ModeWatcher, mode } from 'mode-watcher';
 	import { API_BASE_URL } from '$lib/repository';
 
 	let { data, children } = $props();
 	const store = $derived(data.store);
 
-	// Set theme tokens on <html> so portalled dialogs, sheets and menus get them too.
+	// Set theme tokens on <html> so portalled dialogs, sheets and menus get them
+	// too, and swap them when the light/dark mode changes.
 	$effect(() => {
 		const root = document.documentElement;
-		for (const [k, v] of Object.entries(themeTokens(STORE_THEME))) root.style.setProperty(k, v);
+		const theme = mode.current === 'dark' ? STORE_THEME_DARK : STORE_THEME;
+		for (const [k, v] of Object.entries(themeTokens(theme))) root.style.setProperty(k, v);
 	});
 </script>
 
@@ -26,7 +29,8 @@
 	<title>{store.name}</title>
 </svelte:head>
 
-<Toaster position="top-center" richColors closeButton />
+<ModeWatcher defaultMode="system" />
+<Toaster position="top-center" closeButton />
 
 <Tooltip.Provider delayDuration={200}>
 	<div class="flex min-h-dvh flex-col bg-muted/30">
