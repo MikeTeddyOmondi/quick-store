@@ -59,8 +59,11 @@ app.route("/", webhookRoutes);
 
 app.notFound((c) => c.json({ error: "not found", path: c.req.path }, 404));
 app.onError((err, c) => {
-  console.error(err);
-  return c.json({ error: err.message }, 500);
+  // Drizzle wraps SQL host failures; the useful reason is on err.cause.
+  const cause = (err as Error & { cause?: unknown }).cause;
+  const reason = cause instanceof Error ? cause.message : cause ? String(cause) : "";
+  console.error(`${c.req.method} ${c.req.path}: ${err.message.split("\n")[0]}${reason ? ` | cause: ${reason}` : ""}`);
+  return c.json({ error: reason || err.message }, 500);
 });
 
 serve(app);
