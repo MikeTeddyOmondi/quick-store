@@ -3,12 +3,16 @@
 //   bun run promo:schedule --trigger    fire it now, outside the schedule
 //   bun run promo:schedule --history    show past executions
 //   bun run promo:schedule --delete     remove it
-// Env (.locci-functions.env): LOCCI_TOKEN, LOCCI_SCHEDULER_URL,
+// Env (.locci-functions.prod.env, then .locci-functions.env): LOCCI_TOKEN, LOCCI_SCHEDULER_URL,
 // PROMO_WEBHOOK_URL, WEBHOOK_SECRET, WEBHOOK_BASIC_USER, WEBHOOK_BASIC_PASS,
 // PROMO_AUTH=hmac|basic|header (default hmac).
 import { config } from "dotenv";
 import { LocciScheduler } from "@locci/scheduler";
 
+// The task targets the deployed function, so its production secrets win:
+// .locci-functions.prod.env first (WEBHOOK_SECRET, PROMO_WEBHOOK_URL, ...),
+// then .locci-functions.env for anything else (dotenv never overwrites).
+config({ path: ".locci-functions.prod.env" });
 config({ path: ".locci-functions.env" });
 const env = process.env;
 const NAME = "quick-store-weekly-promo-sms";
