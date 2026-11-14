@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { toast } from 'svelte-sonner';
+	import { goto } from '$app/navigation';
 	import {
 		LogOut,
 		Plus,
@@ -14,10 +15,8 @@
 		MessageSquare,
 		Tag,
 		Search,
-		ShieldCheck,
-		Mail,
-		Lock,
-		LoaderCircle,
+		ShieldOff,
+		Shield,
 		Repeat,
 		LogIn,
 		Wallet
@@ -25,6 +24,8 @@
 	import type { Customer, Order, OrderStatus, Product, PromoResult, PromoRun } from '$lib/types';
 	import { repository } from '$lib/repository';
 	import { auth } from '$lib/stores/auth.svelte';
+	import { ui } from '$lib/stores/ui.svelte';
+	import { EmptyState } from '$lib/components';
 	import { formatDateTime, formatMoney } from '$lib/format';
 	import { ORDER_STATUSES, initials } from '$lib/kenya';
 	import IconInput from '$lib/components/icon-input.svelte';
@@ -38,7 +39,6 @@
 	import * as Tabs from '$lib/components/ui/tabs';
 	import * as Table from '$lib/components/ui/table';
 	import * as Select from '$lib/components/ui/select';
-	import * as Dialog from '$lib/components/ui/dialog';
 	import * as AlertDialog from '$lib/components/ui/alert-dialog';
 	import * as DropdownMenu from '$lib/components/ui/dropdown-menu';
 	import * as Avatar from '$lib/components/ui/avatar';
@@ -77,7 +77,8 @@
 			return await fn();
 		} catch (e) {
 			const msg = e instanceof Error ? e.message : 'Request failed';
-			if (/admin authentication/i.test(msg)) auth.adminLogout();
+			// 401/403: session ended or admin access was revoked; re-check the account.
+			if (/sign in required|admins only/i.test(msg)) auth.loadProfile();
 			else toast.error(msg);
 		}
 	}
@@ -99,28 +100,18 @@
 		busy = false;
 	}
 
+	// Confirm the admin flag with the API before showing anything.
+	let checked = $state(false);
 	$effect(() => {
-		if (auth.admin) loadAll();
-	});
-
-	// ── Admin sign-in modal ──────────────────────────────────────────────
-	const login = $state({ email: '', password: '' });
-	let loginBusy = $state(false);
-	let loginError = $state('');
-	async function submitLogin(e: SubmitEvent) {
-		e.preventDefault();
-		loginBusy = true;
-		loginError = '';
-		try {
-			await auth.adminLogin(login.email, login.password);
-			login.password = '';
-			toast.success('Signed in as admin');
-		} catch (err) {
-			loginError = err instanceof Error ? err.message : 'Sign in failed';
-		} finally {
-			loginBusy = false;
+		if (!auth.signedIn) {
+			checked = false;
+			return;
 		}
-	}
+		auth.loadProfile().then(() => {
+			checked = true;
+			if (auth.isAdmin) loadAll();
+		});
+	});
 
 	// ── Products ─────────────────────────────────────────────────────────
 	function openProduct(p: Product | null) {
@@ -149,6 +140,15 @@
 		if (p && (await guard(() => repository.adminDeleteProduct(p.id)))) {
 			products = (products ?? []).filter((x) => x.id !== p.id);
 			toast.success(`${p.name} deleted`);
+		}
+	}
+
+	// ── Customers: store admin access ────────────────────────────────────
+	async function setAdmin(c: Customer, on: boolean) {
+		const u = await guard(() => repository.adminSetCustomerAdmin(c.id, on));
+		if (u) {
+			customers = (customers ?? []).map((x) => (x.id === c.id ? u : x));
+			toast.success(on ? `${c.fullName} is now a store admin` : `${c.fullName} no longer has admin access`);
 		}
 	}
 
@@ -185,61 +185,40 @@
 
 <svelte:head><title>Admin - Quick Store</title></svelte:head>
 
-<!-- Admin sign-in: a modal that cannot be dismissed until signed in. -->
-<Dialog.Root open={!auth.admin}>
-	<Dialog.Content
-		class="sm:max-w-sm"
-		showCloseButton={false}
-		interactOutsideBehavior="ignore"
-		escapeKeydownBehavior="ignore"
-	>
-		<Dialog.Header>
-			<div class="mb-2 flex size-11 items-center justify-center rounded-xl bg-brand text-brand-foreground"><ShieldCheck class="size-5" /></div>
-			<Dialog.Title class="font-display text-xl">Store admin</Dialog.Title>
-			<Dialog.Description>Sign in with the ADMIN_EMAIL and ADMIN_PASSWORD set on the function.</Dialog.Description>
-		</Dialog.Header>
-		<form class="grid gap-4" onsubmit={submitLogin}>
-			<div class="grid gap-1.5">
-				<Label for="admin-email">Email</Label>
-				<IconInput id="admin-email" icon={Mail} type="email" autocomplete="username" bind:value={login.email} required />
-			</div>
-			<div class="grid gap-1.5">
-				<Label for="admin-password">Password</Label>
-				<IconInput
-					id="admin-password"
-					icon={Lock}
-					type="password"
-					autocomplete="current-password"
-					bind:value={login.password}
-					required
-					aria-invalid={loginError ? true : undefined}
-				/>
-				{#if loginError}<p class="text-xs text-destructive">{loginError}</p>{/if}
-			</div>
-			<Button type="submit" disabled={loginBusy}>
-				{#if loginBusy}<LoaderCircle class="size-4 animate-spin" />{:else}<LogIn class="size-4" />{/if} Sign in
-			</Button>
-			<Button variant="ghost" href="/">Back to the store</Button>
-		</form>
-	</Dialog.Content>
-</Dialog.Root>
+{#if !auth.signedIn}
+	<EmptyState title="Sign in to manage the store" description="The dashboard is for accounts with store admin access.">
+		{#snippet action()}<Button onclick={() => ui.openAuth('login')}><LogIn class="size-4" /> Sign in</Button>{/snippet}
+	</EmptyState>
+{:else if !checked}
+	<div class="space-y-4"><Skeleton class="h-12 w-64" /><Skeleton class="h-24 w-full" /><Skeleton class="h-64 w-full" /></div>
+{:else if !auth.isAdmin}
+	<section class="mx-auto flex max-w-md flex-col items-center gap-4 py-16 text-center">
+		<span class="flex size-14 items-center justify-center rounded-2xl bg-muted"><ShieldOff class="size-6 text-muted-foreground" /></span>
+		<h1 class="font-display text-3xl">Admins only</h1>
+		<p class="text-muted-foreground">
+			Signed in as {auth.customer?.email}. This account doesn't have store admin access. Ask an existing admin to turn it on
+			in the Customers tab.
+		</p>
+		<Button href="/">Back to the store</Button>
+	</section>
+{/if}
 
-{#if auth.admin}
+{#if auth.signedIn && checked && auth.isAdmin}
 	<div class="mb-6 flex flex-wrap items-center justify-between gap-3">
 		<div class="flex items-center gap-3">
 			<Avatar.Root class="size-11">
-				<Avatar.Fallback class="bg-brand font-semibold text-brand-foreground">{initials(auth.admin.name)}</Avatar.Fallback>
+				<Avatar.Fallback class="bg-brand font-semibold text-brand-foreground">{initials(auth.customer?.name)}</Avatar.Fallback>
 			</Avatar.Root>
 			<div>
 				<h1 class="font-display text-2xl font-bold tracking-tight sm:text-3xl">Store admin</h1>
-				<p class="text-sm text-muted-foreground">{auth.admin.email}</p>
+				<p class="text-sm text-muted-foreground">{auth.customer?.email}</p>
 			</div>
 		</div>
 		<div class="flex gap-2">
 			<Button variant="outline" size="sm" onclick={loadAll} disabled={busy}>
 				<RefreshCw class={busy ? 'size-4 animate-spin' : 'size-4'} /> Refresh
 			</Button>
-			<Button variant="ghost" size="sm" onclick={() => auth.adminLogout()}><LogOut class="size-4" /> Sign out</Button>
+			<Button variant="ghost" size="sm" onclick={() => { auth.logout(); goto('/'); }}><LogOut class="size-4" /> Sign out</Button>
 		</div>
 	</div>
 
@@ -426,6 +405,7 @@
 								<Table.Head class="pl-4">Customer</Table.Head>
 								<Table.Head class="hidden sm:table-cell">Phone</Table.Head>
 								<Table.Head>SMS</Table.Head>
+								<Table.Head>Admin</Table.Head>
 								<Table.Head class="hidden pr-4 md:table-cell">Joined</Table.Head>
 							</Table.Row>
 						</Table.Header>
@@ -443,10 +423,21 @@
 									</Table.Cell>
 									<Table.Cell class="hidden font-mono text-sm sm:table-cell">+{c.phone}</Table.Cell>
 									<Table.Cell>{#if c.smsOptIn}<Badge>Opted in</Badge>{:else}<Badge variant="outline">Off</Badge>{/if}</Table.Cell>
+									<Table.Cell>
+										<div class="flex items-center gap-2">
+											<Switch
+												checked={Boolean(c.isAdmin)}
+												disabled={c.id === auth.profile?.id}
+												onCheckedChange={(v) => setAdmin(c, v)}
+												aria-label={`Store admin access for ${c.fullName}`}
+											/>
+											{#if c.isAdmin}<Shield class="size-3.5 text-brand-accent" />{/if}
+										</div>
+									</Table.Cell>
 									<Table.Cell class="hidden pr-4 text-muted-foreground md:table-cell">{c.createdAt ? formatDateTime(c.createdAt) : ''}</Table.Cell>
 								</Table.Row>
 							{:else}
-								<Table.Row><Table.Cell colspan={4} class="py-10 text-center text-muted-foreground">No customers yet.</Table.Cell></Table.Row>
+								<Table.Row><Table.Cell colspan={5} class="py-10 text-center text-muted-foreground">No customers yet.</Table.Cell></Table.Row>
 							{/each}
 						</Table.Body>
 					</Table.Root>

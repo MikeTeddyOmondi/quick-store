@@ -41,7 +41,7 @@
 						token: env.PUBLIC_LOCCI_STORAGE_UPLOAD_TOKEN ?? '',
 						apiUrl: env.PUBLIC_LOCCI_STORAGE_URL || undefined
 					})
-				: new LocciUploadClient({ token: auth.adminToken, apiUrl: `${API_BASE_URL}/admin/storage` });
+				: new LocciUploadClient({ token: auth.token, apiUrl: `${API_BASE_URL}/admin/storage` });
 		const res = await client.upload({
 			file,
 			route: env.PUBLIC_LOCCI_STORAGE_BUCKET || 'quick-store-products',

@@ -32,7 +32,16 @@
 
 	let { store, categories }: { store: StoreInfo; categories: Category[] } = $props();
 	let menuOpen = $state(false);
-	const isAdmin = $derived(page.url.pathname.startsWith('/admin'));
+	const onAdminPage = $derived(page.url.pathname.startsWith('/admin'));
+
+	// Keep the account (and its admin flag) current once per page load.
+	let refreshed = false;
+	$effect(() => {
+		if (auth.signedIn && !refreshed) {
+			refreshed = true;
+			auth.loadProfile();
+		}
+	});
 
 	function go(href: string) {
 		menuOpen = false;
@@ -49,7 +58,7 @@
 <header class="sticky top-0 z-40 border-b bg-background/80 backdrop-blur-lg supports-[backdrop-filter]:bg-background/70">
 	<div class="mx-auto flex h-16 max-w-6xl items-center justify-between gap-2 px-4">
 		<div class="flex min-w-0 items-center gap-1">
-			{#if !isAdmin}
+			{#if !onAdminPage}
 				<Sheet.Root bind:open={menuOpen}>
 					<Sheet.Trigger>
 						{#snippet child({ props })}
@@ -83,21 +92,23 @@
 									<LogIn class="size-4" /> Sign in
 								</Button>
 							{/if}
-							<Button variant="ghost" class="justify-start text-muted-foreground" onclick={() => go('/admin')}>
-								<LayoutDashboard class="size-4" /> Store admin
-							</Button>
+							{#if auth.isAdmin}
+								<Button variant="ghost" class="justify-start text-muted-foreground" onclick={() => go('/admin')}>
+									<LayoutDashboard class="size-4" /> Store admin
+								</Button>
+							{/if}
 						</nav>
 					</Sheet.Content>
 				</Sheet.Root>
 			{/if}
 
-			<a href={isAdmin ? '/admin' : '/'} class="flex min-w-0 items-center gap-2.5">
+			<a href={onAdminPage ? '/admin' : '/'} class="flex min-w-0 items-center gap-2.5">
 				<span class="flex size-9 shrink-0 items-center justify-center rounded-lg bg-brand text-brand-foreground shadow-sm">
 					<Zap class="size-5" />
 				</span>
 				<span class="min-w-0">
 					<span class="font-display block truncate text-lg font-bold leading-none">
-						{store.name}{#if isAdmin}<span class="ml-1.5 font-normal text-muted-foreground">admin</span>{/if}
+						{store.name}{#if onAdminPage}<span class="ml-1.5 font-normal text-muted-foreground">admin</span>{/if}
 					</span>
 					<span class="mt-0.5 hidden truncate text-xs text-muted-foreground lg:block">{store.tagline}</span>
 				</span>
@@ -105,7 +116,7 @@
 		</div>
 
 		<nav class="flex items-center gap-1.5">
-			{#if isAdmin}
+			{#if onAdminPage}
 				<DropdownMenu.Root>
 					<DropdownMenu.Trigger>
 						{#snippet child({ props })}
@@ -164,8 +175,10 @@
 						{/if}
 						<DropdownMenu.Separator />
 						{@render themeItems()}
-						<DropdownMenu.Separator />
-						<DropdownMenu.Item onSelect={() => goto('/admin')}><LayoutDashboard class="size-4" /> Store admin</DropdownMenu.Item>
+						{#if auth.isAdmin}
+							<DropdownMenu.Separator />
+							<DropdownMenu.Item onSelect={() => goto('/admin')}><LayoutDashboard class="size-4" /> Store admin</DropdownMenu.Item>
+						{/if}
 					</DropdownMenu.Content>
 				</DropdownMenu.Root>
 

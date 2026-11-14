@@ -113,11 +113,6 @@ export class HttpRepository {
 	myOrders = () => this.request<Order[]>('/me/orders', { auth: 'customer' });
 
 	// ── Admin ────────────────────────────────────────────────────────────
-	adminLogin = (email: string, password: string) =>
-		this.request<{ token: string | null; user: { email: string; fullName: string } }>('/admin/login', {
-			method: 'POST',
-			body: JSON.stringify({ email, password })
-		});
 	adminProducts = () => this.request<Product[]>('/admin/products', { auth: 'admin' });
 	adminCreateProduct = (body: Record<string, unknown>) =>
 		this.request<Product>('/admin/products', { method: 'POST', body: JSON.stringify(body), auth: 'admin' });
@@ -129,6 +124,8 @@ export class HttpRepository {
 	adminSetOrderStatus = (id: string, status: string) =>
 		this.request<Order>(`/admin/orders/${id}`, { method: 'PATCH', body: JSON.stringify({ status }), auth: 'admin' });
 	adminCustomers = () => this.request<Customer[]>('/admin/customers', { auth: 'admin' });
+	adminSetCustomerAdmin = (id: string, isAdmin: boolean) =>
+		this.request<Customer>(`/admin/customers/${id}`, { method: 'PATCH', body: JSON.stringify({ isAdmin }), auth: 'admin' });
 	adminPromoPreview = () =>
 		this.request<{ message: string; products: number; recipients: number; invalidNumbers: number }>(
 			'/admin/promo/preview',

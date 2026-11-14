@@ -1,29 +1,31 @@
 import { repository } from '$lib/repository';
 import type { Customer } from '$lib/types';
 
-// Customer and admin sessions, kept in localStorage.
-// JWT mode stores the token from /auth/login or /admin/login.
-// Basic mode (API AUTH_MODE=basic) has no token, so the session keeps the
-// base64 credentials and sends them on every request. Demo only.
+// One signed-in account, kept in localStorage. Store admins are ordinary
+// accounts with `isAdmin` on; the API re-checks the flag on every admin call.
+// JWT mode stores the token from /auth/login. Basic mode (API AUTH_MODE=basic)
+// has no token, so the session keeps the base64 credentials and sends them on
+// every request. Demo only.
 
-type Session = { header: string; email: string; name: string };
+type Session = { header: string; email: string; name: string; isAdmin: boolean };
 
-const KEY = { customer: 'qs.session.customer', admin: 'qs.session.admin' } as const;
+const KEY = 'qs.session.customer';
 
-function read(key: string): Session | null {
+function read(): Session | null {
 	if (typeof localStorage === 'undefined') return null;
 	try {
-		const raw = localStorage.getItem(key);
-		return raw ? (JSON.parse(raw) as Session) : null;
+		localStorage.removeItem('qs.session.admin'); // retired separate admin session
+		const raw = localStorage.getItem(KEY);
+		return raw ? ({ isAdmin: false, ...JSON.parse(raw) } as Session) : null;
 	} catch {
 		return null;
 	}
 }
 
-function write(key: string, s: Session | null) {
+function write(s: Session | null) {
 	try {
-		if (s) localStorage.setItem(key, JSON.stringify(s));
-		else localStorage.removeItem(key);
+		if (s) localStorage.setItem(KEY, JSON.stringify(s));
+		else localStorage.removeItem(KEY);
 	} catch {
 		/* storage unavailable: session lasts for this tab only */
 	}
@@ -34,46 +36,52 @@ function headerFor(token: string | null, email: string, password: string): strin
 }
 
 class AuthStore {
-	customer = $state<Session | null>(read(KEY.customer));
-	admin = $state<Session | null>(read(KEY.admin));
+	customer = $state<Session | null>(read());
 	profile = $state<Customer | null>(null);
 
 	constructor() {
-		repository.authHeader = (scope) => (scope === 'admin' ? this.admin?.header : this.customer?.header) ?? null;
+		repository.authHeader = () => this.customer?.header ?? null;
 	}
 
 	get signedIn() {
 		return this.customer !== null;
 	}
 
-	/** Raw admin credential for LocciUploadClient (sent as x-locci-storage-project-token). */
-	get adminToken(): string {
-		const h = this.admin?.header ?? '';
+	/** Shows admin UI. The API enforces the real check on every admin request. */
+	get isAdmin() {
+		return Boolean(this.profile?.isAdmin ?? this.customer?.isAdmin);
+	}
+
+	/** Raw credential for LocciUploadClient (sent as x-locci-storage-project-token). */
+	get token(): string {
+		const h = this.customer?.header ?? '';
 		return h.startsWith('Bearer ') ? h.slice(7) : h;
+	}
+
+	private start(header: string, user: Customer) {
+		this.customer = { header, email: user.email, name: user.fullName, isAdmin: Boolean(user.isAdmin) };
+		this.profile = user;
+		write(this.customer);
 	}
 
 	async login(email: string, password: string) {
 		const res = await repository.login(email, password);
-		this.customer = { header: headerFor(res.token, email, password), email: res.user.email, name: res.user.fullName };
-		this.profile = res.user;
-		write(KEY.customer, this.customer);
+		this.start(headerFor(res.token, email, password), res.user);
 	}
 
 	async register(body: { name: string; email: string; phone: string; password: string; smsOptIn: boolean }) {
 		const res = await repository.register(body);
-		this.customer = {
-			header: headerFor(res.token, body.email, body.password),
-			email: res.user.email,
-			name: res.user.fullName
-		};
-		this.profile = res.user;
-		write(KEY.customer, this.customer);
+		this.start(headerFor(res.token, body.email, body.password), res.user);
 	}
 
+	/** Refresh the account (name, phone, admin flag) from the API. */
 	async loadProfile() {
 		if (!this.customer) return null;
 		try {
-			this.profile = await repository.me();
+			const p = await repository.me();
+			this.profile = p;
+			this.customer = { ...this.customer, name: p.fullName, isAdmin: Boolean(p.isAdmin) };
+			write(this.customer);
 		} catch {
 			this.logout();
 		}
@@ -83,18 +91,7 @@ class AuthStore {
 	logout() {
 		this.customer = null;
 		this.profile = null;
-		write(KEY.customer, null);
-	}
-
-	async adminLogin(email: string, password: string) {
-		const res = await repository.adminLogin(email, password);
-		this.admin = { header: headerFor(res.token, email, password), email: res.user.email, name: res.user.fullName };
-		write(KEY.admin, this.admin);
-	}
-
-	adminLogout() {
-		this.admin = null;
-		write(KEY.admin, null);
+		write(null);
 	}
 }
 

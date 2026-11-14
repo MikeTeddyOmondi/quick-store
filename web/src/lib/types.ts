@@ -94,6 +94,7 @@ export interface Customer {
 	email: string;
 	phone: string;
 	smsOptIn?: boolean;
+	isAdmin?: boolean;
 	createdAt?: string;
 }
 
