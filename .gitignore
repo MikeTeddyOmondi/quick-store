@@ -1,0 +1,40 @@
+# Dependencies
+node_modules/
+
+# Build output
+api/dist/
+web/build/
+web/.svelte-kit/
+*.tsbuildinfo
+
+# Tool caches
+node-compile-cache/
+tsx-*/
+# Hash-named temp dirs from build tools (e.g. cf0b4f71c926/)
+[0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f]/
+.wrangler/
+.turbo/
+.eslintcache
+.cache/
+coverage/
+vite.config.*.timestamp-*
+
+# Logs
+*.log
+npm-debug.log*
+bun-debug.log*
+
+# Secrets (examples stay tracked)
+**/.locci-functions.env
+**/.env
+**/.env.*
+!**/.env.example
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.idea/
+*.swp
+
+# Local AI tooling rules (context-mode plugin), machine specific
+CLAUDE.md
