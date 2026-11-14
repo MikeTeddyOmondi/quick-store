@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { untrack } from 'svelte';
 	import { goto } from '$app/navigation';
 	import { toast } from 'svelte-sonner';
 	import { LogOut, MessageSquare, Pencil, Package, LogIn, User, Phone, Mail, ChevronRight, Save, LoaderCircle } from '@lucide/svelte';
@@ -28,7 +29,7 @@
 
 	$effect(() => {
 		if (!auth.signedIn) return;
-		auth.loadProfile();
+		untrack(() => auth.loadProfile());
 		repository
 			.myOrders()
 			.then((o) => (orders = o))

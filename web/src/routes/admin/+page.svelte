@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { toast } from 'svelte-sonner';
 	import { goto } from '$app/navigation';
+	import { untrack } from 'svelte';
 	import {
 		LogOut,
 		Plus,
@@ -101,15 +102,21 @@
 	}
 
 	// Confirm the admin flag with the API before showing anything.
+	// Only `signedIn` is a dependency: loadProfile writes the session and loadAll
+	// writes page state, so both run untracked or the effect would re-trigger
+	// itself and re-fetch the dashboard in a loop.
 	let checked = $state(false);
 	$effect(() => {
-		if (!auth.signedIn) {
-			checked = false;
-			return;
-		}
-		auth.loadProfile().then(() => {
-			checked = true;
-			if (auth.isAdmin) loadAll();
+		const signedIn = auth.signedIn;
+		untrack(() => {
+			if (!signedIn) {
+				checked = false;
+				return;
+			}
+			auth.loadProfile().then(() => {
+				checked = true;
+				if (auth.isAdmin) loadAll();
+			});
 		});
 	});
 
@@ -145,11 +152,12 @@
 
 	// ── Customers: store admin access ────────────────────────────────────
 	async function setAdmin(c: Customer, on: boolean) {
+		// Flip the switch at once; roll back if the API refuses.
+		const patch = (v: boolean) => (customers = (customers ?? []).map((x) => (x.id === c.id ? { ...x, isAdmin: v } : x)));
+		patch(on);
 		const u = await guard(() => repository.adminSetCustomerAdmin(c.id, on));
-		if (u) {
-			customers = (customers ?? []).map((x) => (x.id === c.id ? u : x));
-			toast.success(on ? `${c.fullName} is now a store admin` : `${c.fullName} no longer has admin access`);
-		}
+		if (u) toast.success(on ? `${c.fullName} is now a store admin` : `${c.fullName} no longer has admin access`);
+		else patch(!on);
 	}
 
 	// ── Orders ───────────────────────────────────────────────────────────

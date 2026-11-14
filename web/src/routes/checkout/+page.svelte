@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { untrack } from 'svelte';
 	import { goto } from '$app/navigation';
 	import { toast } from 'svelte-sonner';
 	import {
@@ -61,7 +62,7 @@
 
 	$effect(() => {
 		if (!auth.signedIn) return;
-		auth.loadProfile().then((p) => {
+		untrack(() => auth.loadProfile()).then((p) => {
 			if (!p) return;
 			if (!address.fullName) address.fullName = p.fullName;
 			if (!address.phone) address.phone = `0${p.phone.slice(3)}`;

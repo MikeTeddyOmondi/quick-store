@@ -1,4 +1,4 @@
-import { repository } from '$lib/repository';
+import { ApiError, repository } from '$lib/repository';
 import type { Customer } from '$lib/types';
 
 // One signed-in account, kept in localStorage. Store admins are ordinary
@@ -80,10 +80,17 @@ class AuthStore {
 		try {
 			const p = await repository.me();
 			this.profile = p;
-			this.customer = { ...this.customer, name: p.fullName, isAdmin: Boolean(p.isAdmin) };
-			write(this.customer);
-		} catch {
-			this.logout();
+			// Only touch the session when something changed: rewriting it on every
+			// refresh would re-trigger any effect that depends on it.
+			const c = this.customer;
+			if (c && (c.name !== p.fullName || c.isAdmin !== Boolean(p.isAdmin))) {
+				this.customer = { ...c, name: p.fullName, isAdmin: Boolean(p.isAdmin) };
+				write(this.customer);
+			}
+		} catch (e) {
+			// Only a rejected session ends it. A network blip or a 5xx keeps the
+			// cached account, so one failed request never signs anyone out.
+			if (e instanceof ApiError && e.status === 401) this.logout();
 		}
 		return this.profile;
 	}
