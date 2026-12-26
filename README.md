@@ -172,7 +172,7 @@ It goes to every opted-in customer (or only to `SMS_ONLY_TO`). The same ISO week
 ## Locci gotchas met while building this
 
 - **SQL host types** (`locci-functions/crates/db`): params are bound as TEXT and null params are not supported. On read, `bool`, `jsonb` and `timestamptz` come back NULL. The schema therefore uses 0/1 int flags, JSON in text and ISO-text timestamps, and `api/src/drizzle.ts` adds `::int8` / `::float8` / `::boolean` casts and inlines `NULL`.
-- **Build:** with `@locci/functions` 0.1.1, bun hoisted `@bytecodealliance/preview2-shim@0.31`, which broke componentize-js 0.21 ("reading file .../wit: No such file or directory"), and an `overrides` entry pinned it. 0.1.2 pins that toolchain itself, so the overrides are gone.
+- **Build:** with `@locci/functions` 0.1.1, bun hoisted `@bytecodealliance/preview2-shim@0.31`, which broke componentize-js 0.21 ("reading file .../wit: No such file or directory"), and an `overrides` entry pinned it. 0.1.2 pins that toolchain itself, so the overrides are gone. A `patchedDependencies` patch to `jco-std` 0.2.0 restored the response headers it dropped; 0.1.3 moves to `jco-std` 0.12.3, which sends them, so the patch is gone too.
 - **CORS preflight:** a 204 with no body crashes the jco adapter. `app.ts` turns it into a 200 with an empty body (same as todos-api).
 - **`@locci/storage` 0.5.0** returns `{ _tag: "Ok" | "Err" }`, not `{ ok }` as the docs show.
 - **Ujumbe** returns HTTP 200 for API errors. Check `status.type`.
